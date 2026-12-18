@@ -1,6 +1,7 @@
 import hashlib
 import math
 import re
+import requests
 
 COMMON = ["password", "123456", "qwerty", "admin", "letmein", "iloveyou", "welcome"]
 
@@ -67,6 +68,21 @@ def check_strength(password):
         warnings.append("Use at least 12 characters")
     return score, round(bits, 1), warnings
 
+def pwned_count(password):
+    full_hash = sha1_hex(password)
+    prefix = full_hash[:5]
+    suffix = full_hash[5:]
 
-for pw in ["password", "Summer2024!", "correct-horse-battery-staple", "aB3$xY9!kL"]:
-    print(pw, check_strength(pw))
+    url = "https://api.pwnedpasswords.com/range/" + prefix
+    response = requests.get(url, headers={"User-Agent": "CipherScore"}, timeout=10)
+    response.raise_for_status()
+
+    for line in response.text.splitlines():
+        hash_suffix, count = line.split(":")
+        if hash_suffix == suffix:
+            return int(count)
+    return 0
+
+
+for pw in ["password", "Summer2024!", "correct-horse-battery-staple"]:
+    print(pw, "->", pwned_count(pw), "breaches")
