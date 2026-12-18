@@ -2,6 +2,7 @@ import hashlib
 import math
 import re
 import requests
+import getpass
 
 COMMON = ["password", "123456", "qwerty", "admin", "letmein", "iloveyou", "welcome"]
 
@@ -84,5 +85,37 @@ def pwned_count(password):
     return 0
 
 
-for pw in ["password", "Summer2024!", "correct-horse-battery-staple"]:
-    print(pw, "->", pwned_count(pw), "breaches")
+LABELS = ["Very weak", "Weak", "Fair", "Strong", "Very strong"]
+
+
+def report(password):
+    score, bits, warnings = check_strength(password)
+    print()
+    print("Strength:", LABELS[score], f"({score}/4, {bits} bits of entropy)")
+
+    try:
+        count = pwned_count(password)
+        if count > 0:
+            print(f"BREACHED: seen {count:,} times in data leaks. Do not use it!")
+        else:
+            print("Not found in any known breach.")
+    except requests.RequestException:
+        print("Could not reach HaveIBeenPwned (check your internet).")
+
+    for w in warnings:
+        print(" -", w)
+    print()
+
+
+def main():
+    print("CipherScore: password strength and breach checker")
+    print("Press Enter on an empty line to quit.\n")
+    while True:
+        password = getpass.getpass("Password: ")
+        if password == "":
+            break
+        report(password)
+
+
+if __name__ == "__main__":
+    main()
